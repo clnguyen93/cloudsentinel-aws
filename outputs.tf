@@ -32,3 +32,18 @@ output "cloudtrail_logging_enabled" {
   description = "CloudTrail logging status"
   value       = aws_cloudtrail.security_monitoring.enable_logging
 }
+
+output "guardduty_detector_id" {
+  description = "CloudSentinel GuardDuty detector ID"
+  value       = aws_guardduty_detector.security_monitoring.id
+}
+
+output "guardduty_detector_arn" {
+  description = "ARN of the GuardDuty detector"
+  value       = aws_guardduty_detector.security_monitoring.arn
+}
+
+output "guardduty_enabled" {
+  description = "GuardDuty threat detection status"
+  value       = aws_guardduty_detector.security_monitoring.enable
+}
