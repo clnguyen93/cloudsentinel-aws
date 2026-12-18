@@ -47,3 +47,13 @@ output "guardduty_enabled" {
   description = "GuardDuty threat detection status"
   value       = aws_guardduty_detector.security_monitoring.enable
 }
+
+output "security_alerts_topic_arn" {
+  description = "SNS security alerts topic ARN"
+  value       = aws_sns_topic.security_alerts.arn
+}
+
+output "guardduty_eventbridge_rule_arn" {
+  description = "GuardDuty EventBridge rule ARN"
+  value       = aws_cloudwatch_event_rule.guardduty_findings.arn
+}
