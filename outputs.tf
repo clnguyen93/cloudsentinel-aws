@@ -17,3 +17,18 @@ output "security_log_bucket_arn" {
   description = "ARN of the security logs bucket"
   value       = aws_s3_bucket.security_logs.arn
 }
+
+output "cloudtrail_name" {
+  description = "Name of the CloundSentinel CloudTrail"
+  value       = aws_cloudtrail.security_monitoring.name
+}
+
+output "cloudtrail_arn" {
+  description = "ARN of the CloudSentinel CloudTrail"
+  value       = aws_cloudtrail.security_monitoring.arn
+}
+
+output "cloudtrail_logging_enabled" {
+  description = "CloudTrail logging status"
+  value       = aws_cloudtrail.security_monitoring.enable_logging
+}
