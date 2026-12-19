@@ -1,0 +1,4 @@
+index=cloudsentinel_test event="login_failed"
+| bin _time span=5m
+| stats count as failed_attempts by _time source_ip user
+| where failed_attempts >= 5

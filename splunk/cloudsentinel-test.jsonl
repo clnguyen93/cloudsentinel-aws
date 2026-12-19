@@ -1,0 +1,3 @@
+{"event":"login_success","user":"analyst","source_ip":"192.0.2.10","severity":"low"}
+{"event":"login_failed","user":"admin","source_ip":"192.0.2.20","severity":"medium"}
+{"event":"unauthorized_api","user":"test-user","source_ip":"192.0.2.30","severity":"high"}
