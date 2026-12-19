@@ -57,3 +57,18 @@ output "guardduty_eventbridge_rule_arn" {
   description = "GuardDuty EventBridge rule ARN"
   value       = aws_cloudwatch_event_rule.guardduty_findings.arn
 }
+
+output "cloudwatch_log_group_name" {
+  description = "CloudTrail CloudWatch log group"
+  value       = aws_cloudwatch_log_group.cloudtrail.name
+}
+
+output "cloudwatch_dashboard_name" {
+  description = "CloudSentinel monitoring dashboard"
+  value       = aws_cloudwatch_dashboard.security.dashboard_name
+}
+
+output "operational_alerts_topic_arn" {
+  description = "CloudWatch operational alerts SNS topic"
+  value       = aws_sns_topic.operational_alerts.arn
+}

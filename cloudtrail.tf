@@ -82,9 +82,27 @@ resource "aws_cloudtrail" "security_monitoring" {
 
   depends_on = [
     aws_s3_bucket_policy.cloudtrail,
+    aws_iam_role_policy.cloudtrail_cloudwatch
   ]
 
   tags = {
     Name = "CloudSentinel CloudTrail"
+  }
+
+  cloud_watch_logs_group_arn = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
+  cloud_watch_logs_role_arn  = aws_iam_role.cloudtrail_cloudwatch.arn
+}
+
+resource "aws_cloudwatch_log_metric_filter" "unauthorized_api" {
+  name           = "cloudsentinel-unauthorized-api"
+  log_group_name = aws_cloudwatch_log_group.cloudtrail.name
+
+  pattern = "{ ($.errorCode = \"*AccessDenied*\") || ($.errorCode = \"*UnauthorizedOperation\") }"
+
+  metric_transformation {
+    name          = "UnauthorizedAPICalls"
+    namespace     = "CloudSentinel/Security"
+    value         = "1"
+    default_value = "0"
   }
 }
