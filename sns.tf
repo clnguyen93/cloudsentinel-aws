@@ -111,3 +111,70 @@ resource "aws_sns_topic_policy" "operational_alerts" {
     ]
   })
 }
+
+resource "aws_sns_topic" "splunk_ingestion" {
+  name = "cloudsentinel-splunk-ingestion"
+}
+
+resource "aws_sns_topic_policy" "splunk_ingestion" {
+  arn = aws_sns_topic.splunk_ingestion.arn
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Sid    = "AccountOwnerAccess"
+        Effect = "Allow"
+
+        Principal = {
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        }
+
+        Action = [
+          "sns:GetTopicAttributes",
+          "sns:SetTopicAttributes",
+          "sns:AddPermission",
+          "sns:RemovePermission",
+          "sns:DeleteTopic",
+          "sns:Subscribe",
+          "sns:ListSubscriptionsByTopic",
+          "sns:Publish"
+        ]
+        Resource = aws_sns_topic.splunk_ingestion.arn
+      },
+      {
+        Sid    = "AllowS3Publish"
+        Effect = "Allow"
+
+        Principal = {
+          Service = "s3.amazonaws.com"
+        }
+
+        Action   = ["sns:Publish"]
+        Resource = aws_sns_topic.splunk_ingestion.arn
+
+        Condition = {
+          ArnEquals = {
+            "aws:SourceArn" = aws_s3_bucket.security_logs.arn
+          }
+
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_sns_topic_subscription" "splunk_queue" {
+  topic_arn            = aws_sns_topic.splunk_ingestion.arn
+  protocol             = "sqs"
+  endpoint             = aws_sqs_queue.splunk_cloudtrail.arn
+  raw_message_delivery = false
+
+  depends_on = [
+    aws_sqs_queue_policy.splunk_cloudtrail
+  ]
+}

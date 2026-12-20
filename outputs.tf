@@ -72,3 +72,28 @@ output "operational_alerts_topic_arn" {
   description = "CloudWatch operational alerts SNS topic"
   value       = aws_sns_topic.operational_alerts.arn
 }
+
+output "splunk_cloudtrail_queue_url" {
+  description = "SQS queue URL for Splunk CloudTrail ingestion"
+  value       = aws_sqs_queue.splunk_cloudtrail.url
+}
+
+output "splunk_dlq_url" {
+  description = "Splunk dead-letter queue URL"
+  value       = aws_sqs_queue.splunk_dlq.url
+}
+
+output "splunk_iam_user" {
+  description = "Dedicated IAM identity for Splunk"
+  value       = aws_iam_user.splunk_ingestion.name
+}
+
+output "splunk_cloudtrail_prefix" {
+  description = "CloudTrail S3 log collection prefix"
+  value       = local.splunk_cloudtrail_prefix
+}
+
+output "splunk_ingestion_topic_arn" {
+  description = "SNS topic for CloudTrail log notifications"
+  value       = aws_sns_topic.splunk_ingestion.arn
+}
