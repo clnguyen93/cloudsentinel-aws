@@ -1,0 +1,6 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+eventName=ConsoleLogin responseElements.ConsoleLogin=Failure
+| dedup eventID
+| eval actor=coalesce('userIdentity.arn','userIdentity.userName','userIdentity.principalId',"Unknown")
+| table _time actor sourceIPAddress awsRegion eventName errorMessage eventID
+| sort - _time

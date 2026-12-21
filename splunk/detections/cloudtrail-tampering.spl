@@ -1,0 +1,8 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+eventSource=cloudtrail.amazonaws.com
+eventName IN ("StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors","PutInsightSelectors")
+| dedup eventID
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
+| eval outcome=if(isnotnull(errorCode),"Failed","No recorded error")
+| table _time actor eventName requestParameters.name requestParameters.trailName outcome sourceIPAddress awsRegion eventID
+| sort - _time

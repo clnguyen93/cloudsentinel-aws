@@ -1,0 +1,6 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+(errorCode="*AccessDenied*" OR errorCode="*UnauthorizedOperation*" OR errorCode="UnauthorizedException")
+| dedup eventID
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
+| table _time actor eventName eventSource errorCode errorMessage sourceIPAddress awsRegion eventID
+| sort - _time

@@ -1,0 +1,8 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+eventSource=iam.amazonaws.com eventName=CreateUser
+| dedup eventID
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
+| eval target_user=coalesce('requestParameters.userName',"Unknown")
+| eval outcome=if(isnotnull(errorCode),"Failed","No recorded error")
+| table _time actor target_user outcome sourceIPAddress awsRegion eventID
+| sort - _time

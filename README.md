@@ -26,3 +26,25 @@ Implemented Amazon GuardDuty using Terraform to identify suspicious activity, un
 - Managed optional protection plans using Terraform for cost optimization.
 - Generated and investigated sample security findings to validate functionality.
 - Established the foundation for automated alerting and Splunk SIEM integration.
+
+
+## SIEM Detection Engineering
+
+CloudSentinel integrates AWS CloudTrail security telemetry
+with Splunk Enterprise to support security monitoring,
+threat detection and incident investigation.
+
+### Security Detection Capabilities
+
+- Failed authentication detection
+- Repeated login failure detection
+- Unauthorized AWS API monitoring
+- AWS root account monitoring
+- IAM user and access key creation monitoring
+- Potential IAM privilege escalation indicators
+- CloudTrail configuration change detection
+- Scheduled security alerts
+- Centralized SOC dashboard
+
+Detection searches and dashboard configurations are
+version-controlled in the splunk directory.

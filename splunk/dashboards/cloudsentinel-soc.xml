@@ -1,0 +1,217 @@
+<form version="1.1" theme="dark">
+  <label>CloudSentinel - Security Operations</label>
+  <description>AWS security monitoring and incident investigation</description>
+
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time_range" searchWhenChanged="true">
+      <label>Time Range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+
+  <row>
+    <panel>
+      <single>
+        <title>Total AWS Events</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            | stats dc(eventID) as total_events
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>Unauthorized API Requests</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            (errorCode="*AccessDenied*" OR errorCode="*UnauthorizedOperation*" OR errorCode="UnauthorizedException")
+            | stats dc(eventID) as unauthorized_requests
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>Failed Console Logins</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            eventName=ConsoleLogin responseElements.ConsoleLogin=Failure
+            | stats dc(eventID) as failed_logins
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <single>
+        <title>Root Account Activity</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            userIdentity.type=Root
+            | stats dc(eventID) as root_events
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>Sensitive IAM Changes</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            eventSource=iam.amazonaws.com
+            eventName IN ("CreateUser","CreateAccessKey","AttachUserPolicy","AttachRolePolicy","AttachGroupPolicy","PutUserPolicy","PutRolePolicy","PutGroupPolicy","AddUserToGroup","CreatePolicyVersion","SetDefaultPolicyVersion","UpdateAssumeRolePolicy")
+            | stats dc(eventID) as iam_changes
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>CloudTrail Configuration Changes</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            eventSource=cloudtrail.amazonaws.com
+            eventName IN ("StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors","PutInsightSelectors")
+            | stats dc(eventID) as logging_changes
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <chart>
+        <title>AWS API Activity Over Time</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            | timechart span=15m dc(eventID) as Events
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="height">300</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <chart>
+        <title>Top AWS Services</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            | dedup eventID
+            | top limit=10 eventSource
+            | fields eventSource count
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="height">350</option>
+      </chart>
+    </panel>
+
+    <panel>
+      <chart>
+        <title>Top AWS API Operations</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            | dedup eventID
+            | top limit=10 eventName
+            | fields eventName count
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="height">350</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Recent Security-Relevant AWS Activity</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            (
+              userIdentity.type=Root
+              OR errorCode="*AccessDenied*"
+              OR errorCode="*UnauthorizedOperation*"
+              OR errorCode="UnauthorizedException"
+              OR (eventName=ConsoleLogin responseElements.ConsoleLogin=Failure)
+              OR (eventSource=iam.amazonaws.com eventName IN ("CreateUser","CreateAccessKey","AttachUserPolicy","AttachRolePolicy","AttachGroupPolicy","PutUserPolicy","PutRolePolicy","PutGroupPolicy","AddUserToGroup","CreatePolicyVersion","SetDefaultPolicyVersion","UpdateAssumeRolePolicy"))
+              OR (eventSource=cloudtrail.amazonaws.com eventName IN ("StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors","PutInsightSelectors"))
+            )
+            | dedup eventID
+            | eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
+            | eval outcome=case(isnotnull(errorCode),errorCode,eventName="ConsoleLogin",coalesce('responseElements.ConsoleLogin',"Unknown"),true(),"No recorded error")
+            | sort - _time
+            | table _time actor eventName eventSource sourceIPAddress awsRegion outcome
+            | head 100
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="count">10</option>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Recent AWS API Activity</title>
+        <search>
+          <query>
+            index=aws_cloudtrail sourcetype=aws:cloudtrail
+            | dedup eventID
+            | sort - _time
+            | table _time eventName eventSource userIdentity.arn sourceIPAddress awsRegion
+            | head 50
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="count">10</option>
+      </table>
+    </panel>
+  </row>
+
+</form>

@@ -1,0 +1,6 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+userIdentity.type=Root
+| dedup eventID
+| eval outcome=if(isnotnull(errorCode),"Error",if(eventName="ConsoleLogin",coalesce('responseElements.ConsoleLogin',"Unknown"),"No recorded error"))
+| table _time eventName eventSource sourceIPAddress awsRegion outcome eventID
+| sort - _time

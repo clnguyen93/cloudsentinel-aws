@@ -1,0 +1,8 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+eventName=ConsoleLogin responseElements.ConsoleLogin=Failure
+| dedup eventID
+| eval actor=coalesce('userIdentity.arn','userIdentity.userName','userIdentity.principalId',"Unknown")
+| bin _time span=5m
+| stats count as failed_attempts values(actor) as actors by _time sourceIPAddress
+| where failed_attempts >= 5
+| sort - failed_attempts

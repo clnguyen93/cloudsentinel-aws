@@ -1,0 +1,9 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+eventSource=iam.amazonaws.com
+eventName IN ("AttachUserPolicy","AttachRolePolicy","AttachGroupPolicy","PutUserPolicy","PutRolePolicy","PutGroupPolicy","AddUserToGroup","CreatePolicyVersion","SetDefaultPolicyVersion","UpdateAssumeRolePolicy")
+| dedup eventID
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
+| eval target=coalesce('requestParameters.userName','requestParameters.roleName','requestParameters.groupName','requestParameters.policyArn',"Unknown")
+| eval outcome=if(isnotnull(errorCode),"Failed","No recorded error")
+| table _time actor eventName target requestParameters.policyArn outcome sourceIPAddress eventID
+| sort - _time
