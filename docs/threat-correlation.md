@@ -30,9 +30,9 @@ and target user.
 
 ## Validation
 
-- [ ] Positive test: matching actor and user within 10 minutes.
-- [ ] Negative test: events separated by 55 minutes.
-- [ ] Negative test: different target users.
+- [x] Positive test: matching actor and user within 10 minutes.
+- [x] Negative test: events separated by 55 minutes.
+- [x] Negative test: different target users.
 
 ## Investigation Workflow
 

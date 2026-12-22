@@ -115,22 +115,34 @@
   <row>
     <panel>
       <title>Observed security detections by tactic</title>
-      <table>
+      <chart>
         <search>
-          <query>| stats count as detection_matches by mitre_tactic
+          <query>index=aws_cloudtrail sourcetype=aws:cloudtrail
+| dedup eventID keepempty=true
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.invokedBy','userIdentity.onBehalfOf.userId',"Unknown")
+| eval outcome=case(eventName="ConsoleLogin",coalesce('responseElements.ConsoleLogin',"Unknown"),lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
+| eval detection_id=mvappend(
+    if(eventName="ConsoleLogin" AND ('responseElements.ConsoleLogin'="Failure" OR errorMessage="Failed authentication"),"CS-001","NONE"),
+    if(match(coalesce(errorCode,""),"(?i)AccessDenied|UnauthorizedOperation|UnauthorizedException"),"CS-003","NONE"),
+    if('userIdentity.type'="Root","CS-004","NONE"),
+    if(eventSource="iam.amazonaws.com" AND eventName="CreateUser","CS-005","NONE"),
+    if(eventSource="iam.amazonaws.com" AND eventName="CreateAccessKey","CS-006","NONE"),
+    if(eventSource="iam.amazonaws.com" AND in(eventName,"AttachUserPolicy","AttachRolePolicy","AttachGroupPolicy","PutUserPolicy","PutRolePolicy","PutGroupPolicy","AddUserToGroup","CreatePolicyVersion","SetDefaultPolicyVersion","UpdateAssumeRolePolicy","DeleteUserPermissionsBoundary","DeleteRolePermissionsBoundary"),"CS-007","NONE"),
+    if(eventSource="cloudtrail.amazonaws.com" AND in(eventName,"StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors","PutInsightSelectors"),"CS-008","NONE")
+)
+| mvexpand detection_id
+| where detection_id!="NONE"
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence actor eventName eventSource sourceIPAddress awsRegion outcome eventID
+| stats count as detection_matches by mitre_tactic
 | sort - detection_matches</query>
           <earliest>-24h@h</earliest>
           <latest>now</latest>
           <sampleRatio>1</sampleRatio>
         </search>
-        <option name="count">50</option>
-        <option name="dataOverlayMode">none</option>
-        <option name="drilldown">none</option>
-        <option name="percentagesRow">false</option>
-        <option name="rowNumbers">false</option>
-        <option name="totalsRow">false</option>
-        <option name="wrap">true</option>
-      </table>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
     </panel>
   </row>
   <row>
