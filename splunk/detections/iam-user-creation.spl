@@ -1,8 +1,10 @@
 index=aws_cloudtrail sourcetype=aws:cloudtrail
 eventSource=iam.amazonaws.com eventName=CreateUser
 | dedup eventID
-| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
-| eval target_user=coalesce('requestParameters.userName',"Unknown")
+| eval detection_id="CS-005"
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.userName',"Unknown")
+| eval target_user=coalesce('requestParameters.userName','responseElements.user.userName',"Unknown")
 | eval outcome=case(lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
-| table _time actor target_user outcome sourceIPAddress awsRegion eventID
-| sort - _time
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence actor target_user eventName outcome sourceIPAddress awsRegion eventID
+| sort 0 - _time

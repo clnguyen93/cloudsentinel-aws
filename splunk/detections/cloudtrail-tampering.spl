@@ -1,8 +1,10 @@
 index=aws_cloudtrail sourcetype=aws:cloudtrail
-eventSource=cloudtrail.amazonaws.com
-eventName IN ("StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors","PutInsightSelectors")
+eventSource=cloudtrail.amazonaws.com eventName IN ("StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors","PutInsightSelectors")
 | dedup eventID
-| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
+| eval detection_id="CS-008"
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.userName',"Unknown")
+| eval trail=coalesce('requestParameters.name','requestParameters.trailName','responseElements.name','responseElements.trailARN',"Unknown")
 | eval outcome=case(lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
-| table _time actor eventName requestParameters.name requestParameters.trailName outcome sourceIPAddress awsRegion eventID
-| sort - _time
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence actor trail eventName outcome sourceIPAddress awsRegion eventID
+| sort 0 - _time

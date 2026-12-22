@@ -1,9 +1,11 @@
 index=aws_cloudtrail sourcetype=aws:cloudtrail
-eventSource=iam.amazonaws.com
-eventName IN ("AttachUserPolicy","AttachRolePolicy","AttachGroupPolicy","PutUserPolicy","PutRolePolicy","PutGroupPolicy","AddUserToGroup","CreatePolicyVersion","SetDefaultPolicyVersion","UpdateAssumeRolePolicy")
+eventSource=iam.amazonaws.com eventName IN ("AttachUserPolicy","AttachRolePolicy","AttachGroupPolicy","PutUserPolicy","PutRolePolicy","PutGroupPolicy","AddUserToGroup","CreatePolicyVersion","SetDefaultPolicyVersion","UpdateAssumeRolePolicy","DeleteUserPermissionsBoundary","DeleteRolePermissionsBoundary")
 | dedup eventID
-| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
-| eval target=coalesce('requestParameters.userName','requestParameters.roleName','requestParameters.groupName','requestParameters.policyArn',"Unknown")
+| eval detection_id="CS-007"
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.userName',"Unknown")
+| eval target_identity=coalesce('requestParameters.userName','requestParameters.roleName','requestParameters.groupName','requestParameters.policyArn',"Unknown")
+| eval policy=coalesce('requestParameters.policyArn','requestParameters.policyName',"Unknown")
 | eval outcome=case(lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
-| table _time actor eventName target requestParameters.policyArn outcome sourceIPAddress eventID
-| sort - _time
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence actor target_identity policy eventName outcome sourceIPAddress awsRegion eventID
+| sort 0 - _time

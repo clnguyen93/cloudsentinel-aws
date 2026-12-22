@@ -1,6 +1,9 @@
 index=aws_cloudtrail sourcetype=aws:cloudtrail
 (errorCode="*AccessDenied*" OR errorCode="*UnauthorizedOperation*" OR errorCode="UnauthorizedException")
 | dedup eventID
-| eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
-| table _time actor eventName eventSource errorCode errorMessage sourceIPAddress awsRegion eventID
-| sort - _time
+| eval detection_id="CS-003"
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.userName',"Unknown")
+| eval outcome=case(lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence actor eventName eventSource errorCode errorMessage outcome sourceIPAddress awsRegion eventID
+| sort 0 - _time

@@ -1,8 +1,11 @@
 index=aws_cloudtrail sourcetype=aws:cloudtrail
-eventName=ConsoleLogin responseElements.ConsoleLogin=Failure
+eventName=ConsoleLogin (responseElements.ConsoleLogin=Failure OR errorMessage="Failed authentication")
 | dedup eventID
-| eval actor=coalesce('userIdentity.arn','userIdentity.userName','userIdentity.principalId',"Unknown")
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.userName',"Unknown")
 | bin _time span=5m
-| stats count as failed_attempts values(actor) as actors by _time sourceIPAddress
+| stats count AS failed_attempts values(actor) AS actors values(eventID) AS eventIDs by _time sourceIPAddress
 | where failed_attempts >= 5
-| sort - failed_attempts
+| eval detection_id="CS-002"
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence sourceIPAddress failed_attempts actors eventIDs
+| sort 0 - _time

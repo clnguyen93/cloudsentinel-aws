@@ -1,0 +1,9 @@
+detection_id,detection_name,mitre_id,mitre_technique,mitre_tactic,severity,mapping_confidence
+CS-001,Failed Console Login,T1110,Brute Force,Credential Access,Medium,Low
+CS-002,Repeated Login Failures,T1110,Brute Force,Credential Access,High,Medium
+CS-003,Unauthorized API Activity,UNMAPPED,Requires Investigation,Unclassified,Medium,Unmapped
+CS-004,Root Account Activity,T1078.004,Cloud Accounts,Initial Access,High,Low
+CS-005,IAM User Creation,T1136.003,Cloud Account,Persistence,Medium,Medium
+CS-006,IAM Access Key Creation,T1098.001,Additional Cloud Credentials,Persistence,High,Medium
+CS-007,IAM Privilege Changes,T1098.003,Additional Cloud Roles,Privilege Escalation,High,Medium
+CS-008,CloudTrail Tampering,T1685.002,Disable or Modify Cloud Log,Defense Impairment,Critical,Medium

@@ -1,6 +1,9 @@
 index=aws_cloudtrail sourcetype=aws:cloudtrail
-eventName=ConsoleLogin responseElements.ConsoleLogin=Failure
+eventName=ConsoleLogin (responseElements.ConsoleLogin=Failure OR errorMessage="Failed authentication")
 | dedup eventID
-| eval actor=coalesce('userIdentity.arn','userIdentity.userName','userIdentity.principalId',"Unknown")
-| table _time actor sourceIPAddress awsRegion eventName errorMessage eventID
-| sort - _time
+| eval detection_id="CS-001"
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId','userIdentity.userName',"Unknown")
+| eval outcome=case(eventName="ConsoleLogin" AND isnotnull('responseElements.ConsoleLogin'),'responseElements.ConsoleLogin',errorMessage="Failed authentication","Failure",lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
+| lookup cloudsentinel_mitre detection_id OUTPUT detection_name mitre_id mitre_technique mitre_tactic severity mapping_confidence
+| table _time detection_id detection_name severity mitre_id mitre_tactic mitre_technique mapping_confidence actor eventName outcome sourceIPAddress awsRegion userAgent eventID
+| sort 0 - _time
