@@ -181,7 +181,7 @@
             )
             | dedup eventID
             | eval actor=coalesce('userIdentity.arn','userIdentity.principalId',"Unknown")
-            | eval outcome=case(isnotnull(errorCode),errorCode,eventName="ConsoleLogin",coalesce('responseElements.ConsoleLogin',"Unknown"),true(),"No recorded error")
+            | eval outcome=case(eventName="ConsoleLogin",coalesce('responseElements.ConsoleLogin',"Unknown"),lower(errorCode)="success","Success",isnotnull(errorCode),errorCode,true(),"No recorded error")
             | sort - _time
             | table _time actor eventName eventSource sourceIPAddress awsRegion outcome
             | head 100
