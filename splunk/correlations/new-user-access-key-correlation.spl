@@ -1,0 +1,22 @@
+index=aws_cloudtrail sourcetype=aws:cloudtrail
+eventSource=iam.amazonaws.com
+eventName IN ("CreateUser","CreateAccessKey")
+| dedup eventID
+| where isnull(errorCode) OR lower(errorCode)="success"
+| eval actor=coalesce('userIdentity.arn','userIdentity.principalId')
+| eval target_user=coalesce('requestParameters.userName','responseElements.accessKey.userName','responseElements.user.userName')
+| where isnotnull(actor) AND isnotnull(target_user)
+| stats
+    min(eval(if(eventName="CreateUser",_time,null()))) as user_created
+    min(eval(if(eventName="CreateAccessKey",_time,null()))) as key_created
+    values(eventID) as event_ids
+    values(sourceIPAddress) as source_addresses
+    by actor target_user
+| eval elapsed_minutes=(key_created-user_created)/60
+| where elapsed_minutes>=0 AND elapsed_minutes<=30
+| eval correlation_id="CS-CORR-001", severity="High"
+| eval mitre_ids="T1136.003, T1098.001"
+| eval user_created=strftime(user_created,"%Y-%m-%d %H:%M:%S")
+| eval key_created=strftime(key_created,"%Y-%m-%d %H:%M:%S")
+| eval elapsed_minutes=round(elapsed_minutes,2)
+| table correlation_id severity actor target_user user_created key_created elapsed_minutes mitre_ids source_addresses event_ids
