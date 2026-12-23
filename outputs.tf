@@ -97,3 +97,23 @@ output "splunk_ingestion_topic_arn" {
   description = "SNS topic for CloudTrail log notifications"
   value       = aws_sns_topic.splunk_ingestion.arn
 }
+
+output "incident_response_lambda_name" {
+  description = "CloudSentinel incident response Lambda function"
+  value       = aws_lambda_function.incident_response.function_name
+}
+
+output "incident_response_lambda_arn" {
+  description = "ARN of the incident response Lambda function"
+  value       = aws_lambda_function.incident_response.arn
+}
+
+output "incident_response_eventbridge_rule" {
+  description = "EventBridge incident response rule"
+  value       = aws_cloudwatch_event_rule.incident_response.name
+}
+
+output "incident_response_lab_user" {
+  description = "Dedicated IAM user for incident response testing"
+  value       = aws_iam_user.ir_lab.name
+}

@@ -60,12 +60,23 @@ credentials
 *.key
 
 # Python
+.venv/
+__pycache__/
+*.pyc
+
+# Build artifacts
+*.zip
+
+# Python generated files
 __pycache__/
 *.pyc
 .venv/
 
-# Build artifacts
-*.zip
+# CloudSentinel Lambda build artifact
+incident-response.zip
+
+# Terraform saved plans
+*.tfplan
 
 # Editors
 .vscode/
