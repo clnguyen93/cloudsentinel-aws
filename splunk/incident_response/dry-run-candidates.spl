@@ -1,0 +1,4 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+| search application="CloudSentinel" status="DRY_RUN_SUCCESS"
+| table _time finding_id finding_type username severity proposed_action current_key_status
+| sort - _time

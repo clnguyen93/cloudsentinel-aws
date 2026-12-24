@@ -1,0 +1,4 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+| search application="CloudSentinel"
+| eval executed=lower(tostring(remediation_executed))
+| stats count(eval(executed="true" OR executed="1")) as remediations_executed

@@ -1,0 +1,10 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+| search application="CloudSentinel"
+| eval severity_level=case(
+    severity>=9, "Critical",
+    severity>=7, "High",
+    severity>=4, "Medium",
+    severity>=1, "Low",
+    true(), "Unknown"
+)
+| stats count by severity_level

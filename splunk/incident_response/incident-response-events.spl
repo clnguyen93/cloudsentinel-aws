@@ -1,0 +1,3 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+| search application="CloudSentinel"
+| stats count as total_evaluations

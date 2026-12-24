@@ -1,0 +1,4 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+| search application="CloudSentinel" status="MANUAL_REVIEW"
+| table _time finding_id finding_type severity username reason
+| sort - severity - _time
