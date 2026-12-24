@@ -1,0 +1,8 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | eval executed=lower(coalesce(tostring(remediation_executed),"missing"))
+            | eval execution_state=case(
+                executed="true" OR executed="1","Executed",
+                executed="false" OR executed="0","Not Executed",
+                true(),"Unknown")
+            | stats count by execution_state

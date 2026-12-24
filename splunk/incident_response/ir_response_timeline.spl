@@ -1,0 +1,3 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | timechart count by status

@@ -1,4 +1,0 @@
-index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
-application="CloudSentinel"
-| stats count by status
-| sort - count

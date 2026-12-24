@@ -1,0 +1,4 @@
+ index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | table _time finding_id finding_type username severity mode status proposed_action remediation_executed reason
+            | sort 100 - _time

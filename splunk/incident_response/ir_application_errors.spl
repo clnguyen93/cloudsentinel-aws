@@ -1,0 +1,5 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            status="ERROR"
+            | table _time finding_id finding_type username severity reason
+            | sort 100 - _time

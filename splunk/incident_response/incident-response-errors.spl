@@ -1,4 +1,0 @@
-index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
-| search application="CloudSentinel" status="ERROR"
-| table _time finding_id finding_type username reason
-| sort - _time

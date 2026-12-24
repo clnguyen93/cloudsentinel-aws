@@ -1,0 +1,5 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | fillnull value="UNKNOWN" status
+            | stats count by status
+            | sort - count

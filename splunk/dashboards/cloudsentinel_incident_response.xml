@@ -1,0 +1,288 @@
+<form version="1.1" theme="dark">
+  <label>CloudSentinel - Incident Response</label>
+  <description>Automated incident response monitoring, containment decisions, execution outcomes and ingestion performance.</description>
+
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time_range" searchWhenChanged="true">
+      <label>Time Range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+
+  <!-- Shared KPI search -->
+  <search id="ir_kpis">
+    <query>
+      index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+      application="CloudSentinel"
+      | eval executed=lower(coalesce(tostring(remediation_executed),"missing"))
+      | stats count as total_evaluations
+        count(eval(status="DRY_RUN_SUCCESS" AND proposed_action="DISABLE_ACCESS_KEY")) as proposed_remediations
+        count(eval(status="MANUAL_REVIEW")) as manual_reviews
+        count(eval(executed="true" OR executed="1")) as executed_remediations
+    </query>
+    <earliest>$time_range.earliest$</earliest>
+    <latest>$time_range.latest$</latest>
+  </search>
+
+  <!-- ROW 1: KPI counters -->
+  <row>
+    <panel>
+      <single>
+        <title>Total Response Evaluations</title>
+        <search base="ir_kpis">
+          <query>fields total_evaluations</query>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>Dry-Run Containment Proposals</title>
+        <search base="ir_kpis">
+          <query>fields proposed_remediations</query>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>Manual Review Decisions</title>
+        <search base="ir_kpis">
+          <query>fields manual_reviews</query>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+
+    <panel>
+      <single>
+        <title>Reported Executed Remediations</title>
+        <search base="ir_kpis">
+          <query>fields executed_remediations</query>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+  </row>
+
+  <!-- ROW 2: Distribution charts -->
+  <row>
+    <panel>
+      <chart>
+        <title>Incident Response Outcome Distribution</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | fillnull value="UNKNOWN" status
+            | stats count by status
+            | sort - count
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+        <option name="height">300</option>
+      </chart>
+    </panel>
+
+    <panel>
+      <chart>
+        <title>Finding Severity Distribution</title>
+        <search>
+          <query><![CDATA[
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | eval score=tonumber(severity)
+            | eval severity_level=case(
+                score>=9 AND score<=10,"Critical",
+                score>=7 AND score<9,"High",
+                score>=4 AND score<7,"Medium",
+                score>=1 AND score<4,"Low",
+                true(),"Unknown")
+            | stats count by severity_level
+          ]]></query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.drilldown">none</option>
+        <option name="charting.legend.placement">none</option>
+        <option name="height">300</option>
+      </chart>
+    </panel>
+  </row>
+
+  <!-- ROW 3: Response timeline -->
+  <row>
+    <panel>
+      <chart>
+        <title>Incident Response Activity Over Time</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | timechart count by status
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+        <option name="charting.drilldown">none</option>
+        <option name="height">300</option>
+      </chart>
+    </panel>
+  </row>
+
+  <!-- ROW 4: Proposed remediation -->
+  <row>
+    <panel>
+      <table>
+        <title>Proposed IAM Containment Actions</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            status="DRY_RUN_SUCCESS"
+            proposed_action="DISABLE_ACCESS_KEY"
+            | table _time finding_id finding_type username severity current_key_status proposed_action remediation_executed
+            | sort 100 - _time
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+
+  <!-- ROW 5: Manual reviews -->
+  <row>
+    <panel>
+      <table>
+        <title>Manual Investigation Decisions</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            status="MANUAL_REVIEW"
+            | table _time finding_id finding_type username user_type severity reason
+            | sort 100 - severity - _time
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+
+  <!-- ROW 6: Full response history -->
+  <row>
+    <panel>
+      <table>
+        <title>Recent Automated Incident Response Decisions</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | table _time finding_id finding_type username severity mode status proposed_action remediation_executed reason
+            | sort 100 - _time
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+
+  <!-- ROW 7: Application errors -->
+  <row>
+    <panel>
+      <table>
+        <title>Incident Response Application Errors</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            status="ERROR"
+            | table _time finding_id finding_type username severity reason
+            | sort 100 - _time
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+
+  <!-- ROW 8: Ingestion performance -->
+  <row>
+    <panel>
+      <table>
+        <title>Live Ingestion Test Latency (Seconds)</title>
+        <search>
+          <query><![CDATA[
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            finding_id="cloudsentinel-ingestion-*"
+            | eval delay_seconds=_indextime-_time
+            | eval valid_delay=if(delay_seconds>=0,delay_seconds,null())
+            | stats count as test_events
+              count(valid_delay) as valid_samples
+              median(valid_delay) as median_seconds
+              perc95(valid_delay) as p95_seconds
+              max(valid_delay) as max_seconds
+            | eval median_seconds=round(median_seconds,2)
+            | eval p95_seconds=round(p95_seconds,2)
+            | eval max_seconds=round(max_seconds,2)
+          ]]></query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+
+  <!-- ROW 9: Decision log quality -->
+  <row>
+    <panel>
+      <table>
+        <title>Remediation Audit and Logging Quality</title>
+        <search>
+          <query>
+            index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            | eval executed=lower(coalesce(tostring(remediation_executed),"missing"))
+            | eval execution_state=case(
+                executed="true" OR executed="1","Executed",
+                executed="false" OR executed="0","Not Executed",
+                true(),"Unknown")
+            | stats count by execution_state
+          </query>
+          <earliest>$time_range.earliest$</earliest>
+          <latest>$time_range.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

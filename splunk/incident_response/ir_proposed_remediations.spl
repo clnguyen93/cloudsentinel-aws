@@ -1,0 +1,6 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+            application="CloudSentinel"
+            status="DRY_RUN_SUCCESS"
+            proposed_action="DISABLE_ACCESS_KEY"
+            | table _time finding_id finding_type username severity current_key_status proposed_action remediation_executed
+            | sort 100 - _time

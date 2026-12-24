@@ -1,0 +1,7 @@
+index=cloudsentinel_ir sourcetype=aws:cloudwatchlogs
+application="CloudSentinel"
+| eval executed=lower(coalesce(tostring(remediation_executed),"missing"))
+| stats count as total_evaluations
+    count(eval(status="DRY_RUN_SUCCESS" AND proposed_action="DISABLE_ACCESS_KEY")) as proposed_remediations
+    count(eval(status="MANUAL_REVIEW")) as manual_reviews
+    count(eval(executed="true" OR executed="1")) as executed_remediations
